@@ -1,0 +1,42 @@
+name: CD Pipeline — Deploy to AWS EC2
+
+on:
+  workflow_run:
+    workflows: ["CI Pipeline"]
+    types: [completed]
+    branches: [main]
+
+jobs:
+  deploy:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    environment: production
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy via SSH to EC2
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            cd /opt/vrm-platform
+
+            # Pull latest images
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+            # Update .env with latest SHA
+            echo "IMAGE_TAG=${{ github.sha }}" >> .env
+
+            # Rolling restart with zero downtime
+            docker-compose pull
+            docker-compose up -d --remove-orphans
+
+            # Health check
+            sleep 15
+            curl -f http://localhost:8080/actuator/health || exit 1
+
+            echo "Deployment complete — SHA: ${{ github.sha }}"

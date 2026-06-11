@@ -1,0 +1,189 @@
+services:
+  # ─── Infrastructure ────────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: vrm-postgres
+    environment:
+      POSTGRES_USER: vrm_user
+      POSTGRES_PASSWORD: vrm_password
+      POSTGRES_MULTIPLE_DATABASES: vrm_users,vrm_vendors,vrm_documents,vrm_notifications
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init-multiple-dbs.sh:/docker-entrypoint-initdb.d/init-multiple-dbs.sh
+    ports:
+      - "5432:5432"
+    networks:
+      - vrm-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vrm_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: vrm-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - vrm-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Microservices ─────────────────────────────────────────────
+  user-service:
+    build:
+      context: ./services/user-service
+      dockerfile: Dockerfile
+    container_name: vrm-user-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/vrm_users
+      SPRING_DATASOURCE_USERNAME: vrm_user
+      SPRING_DATASOURCE_PASSWORD: vrm_password
+      SPRING_REDIS_HOST: redis
+      JWT_SECRET: ${JWT_SECRET:-vrm-super-secret-jwt-key-2024-production-grade}
+      JWT_EXPIRATION: 86400000
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - vrm-network
+
+  vendor-service:
+    build:
+      context: ./services/vendor-service
+      dockerfile: Dockerfile
+    container_name: vrm-vendor-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/vrm_vendors
+      SPRING_DATASOURCE_USERNAME: vrm_user
+      SPRING_DATASOURCE_PASSWORD: vrm_password
+      SPRING_REDIS_HOST: redis
+      USER_SERVICE_URL: http://user-service:8081
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - vrm-network
+
+  document-service:
+    build:
+      context: ./services/document-service
+      dockerfile: Dockerfile
+    container_name: vrm-document-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/vrm_documents
+      SPRING_DATASOURCE_USERNAME: vrm_user
+      SPRING_DATASOURCE_PASSWORD: vrm_password
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-local-dev-key}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-local-dev-secret}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:-vrm-documents-bucket}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AI_SERVICE_URL: http://ai-service:8084
+      VENDOR_SERVICE_URL: http://vendor-service:8082
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - vrm-network
+
+  ai-service:
+    build:
+      context: ./services/ai-service
+      dockerfile: Dockerfile
+    container_name: vrm-ai-service
+    environment:
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgresql://vrm_user:vrm_password@postgres:5432/vrm_vendors
+    ports:
+      - "8084:8084"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - vrm-network
+
+  notification-service:
+    build:
+      context: ./services/notification-service
+      dockerfile: Dockerfile
+    container_name: vrm-notification-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/vrm_notifications
+      SPRING_DATASOURCE_USERNAME: vrm_user
+      SPRING_DATASOURCE_PASSWORD: vrm_password
+      SPRING_MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      SPRING_MAIL_PORT: ${MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${MAIL_USERNAME:-noreply@vrm-platform.com}
+      SPRING_MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      VENDOR_SERVICE_URL: http://vendor-service:8082
+      DOCUMENT_SERVICE_URL: http://document-service:8083
+    ports:
+      - "8085:8085"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - vrm-network
+
+  api-gateway:
+    build:
+      context: ./services/api-gateway
+      dockerfile: Dockerfile
+    container_name: vrm-api-gateway
+    environment:
+      USER_SERVICE_URL: http://user-service:8081
+      VENDOR_SERVICE_URL: http://vendor-service:8082
+      DOCUMENT_SERVICE_URL: http://document-service:8083
+      AI_SERVICE_URL: http://ai-service:8084
+      NOTIFICATION_SERVICE_URL: http://notification-service:8085
+      JWT_SECRET: ${JWT_SECRET:-vrm-super-secret-jwt-key-2024-production-grade}
+      SPRING_REDIS_HOST: redis
+    ports:
+      - "8080:8080"
+    depends_on:
+      - user-service
+      - vendor-service
+      - document-service
+      - ai-service
+      - notification-service
+    networks:
+      - vrm-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: vrm-frontend
+    profiles:
+      - frontend
+    environment:
+      REACT_APP_API_URL: http://localhost:8080
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api-gateway
+    networks:
+      - vrm-network
+
+volumes:
+  postgres_data:
+
+networks:
+  vrm-network:
+    driver: bridge

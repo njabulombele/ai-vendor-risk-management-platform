@@ -1,0 +1,49 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/vrm_notifications}
+    username: ${SPRING_DATASOURCE_USERNAME:vrm_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:vrm_password}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+  mail:
+    host: ${SPRING_MAIL_HOST:smtp.gmail.com}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:noreply@vrm-platform.com}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+jwt:
+  secret: ${JWT_SECRET:vrm-super-secret-jwt-key-2024-production-grade}
+
+services:
+  vendor-service:
+    url: ${VENDOR_SERVICE_URL:http://localhost:8082}
+  document-service:
+    url: ${DOCUMENT_SERVICE_URL:http://localhost:8083}
+
+notification:
+  expiry-check:
+    days-ahead: 30   # alert this many days before expiry
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    com.vrm: DEBUG

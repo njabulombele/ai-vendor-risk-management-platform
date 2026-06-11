@@ -1,0 +1,46 @@
+# Environment / secrets
+.env
+*.env.local
+
+# Java build
+**/target/
+**/*.class
+**/*.jar
+!**/test-fixtures/*.jar
+
+# Maven
+.mvn/wrapper/maven-wrapper.jar
+**/mvn-cache/
+
+# Node / React
+**/node_modules/
+**/build/
+frontend/.env.local
+frontend/.env.production
+
+# Python
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+.venv/
+venv/
+*.egg-info/
+dist/
+.pytest_cache/
+
+# Docker
+.dockerignore
+
+# IDE
+.idea/
+.vscode/settings.json
+*.iml
+*.iws
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
