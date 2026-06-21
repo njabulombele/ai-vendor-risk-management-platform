@@ -1,7 +1,3 @@
-"""
-Notifier service - makes async callbacks to other microservices
-after AI analysis is complete.
-"""
 import httpx
 import structlog
 from app.config import settings
@@ -11,7 +7,6 @@ logger = structlog.get_logger()
 
 async def notify_document_service(document_id: str, risk_score: float,
                                     summary: str, flagged_keywords: str):
-    """Notify the document service with AI analysis results."""
     url = f"{settings.document_service_url}/api/v1/documents/{document_id}/ai-analysis"
     payload = {
         "riskScore": risk_score,
@@ -29,7 +24,6 @@ async def notify_document_service(document_id: str, risk_score: float,
 
 
 async def notify_vendor_service(vendor_id: str, risk_score: float):
-    """Notify the vendor service to update vendor risk score."""
     url = f"{settings.vendor_service_url}/api/v1/vendors/{vendor_id}/risk-score"
     payload = {"score": risk_score}
     try:

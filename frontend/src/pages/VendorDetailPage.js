@@ -15,7 +15,6 @@ export default function VendorDetailPage() {
   const [activeTab, setActiveTab] = useState('Overview');
   const [loading, setLoading]     = useState(true);
 
-  // Incident form
   const [incForm, setIncForm]     = useState({ title: '', description: '', severity: 'MEDIUM' });
   const [incSaving, setIncSaving] = useState(false);
   const [showIncModal, setShowIncModal] = useState(false);

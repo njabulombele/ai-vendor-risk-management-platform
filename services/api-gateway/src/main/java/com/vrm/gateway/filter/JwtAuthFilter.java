@@ -16,12 +16,6 @@ import reactor.core.publisher.Mono;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
-
-/**
- * JWT Authentication Gateway Filter.
- * Validates JWT tokens on all protected routes and forwards
- * user identity as request headers to downstream services.
- */
 @Component
 @Slf4j
 public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Config> {
@@ -57,7 +51,6 @@ public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Co
                 String email = claims.get("email", String.class);
                 String role = claims.get("role", String.class);
 
-                // Forward user identity to downstream services as headers
                 ServerHttpRequest mutatedRequest = request.mutate()
                         .header("X-User-Id", userId)
                         .header("X-User-Email", email)
@@ -89,6 +82,5 @@ public class JwtAuthFilter extends AbstractGatewayFilterFactory<JwtAuthFilter.Co
     }
 
     public static class Config {
-        // Config properties can be added here if needed
     }
 }

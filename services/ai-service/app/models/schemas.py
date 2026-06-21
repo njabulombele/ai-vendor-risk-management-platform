@@ -1,6 +1,3 @@
-"""
-Pydantic schemas for AI service request/response models.
-"""
 from pydantic import BaseModel, Field
 from typing import Optional, List
 from enum import Enum
@@ -50,7 +47,7 @@ class VendorRiskAssessmentRequest(BaseModel):
     industry: str
     country: str
     contract_value: Optional[float] = None
-    data_access_level: Optional[str] = None  # NONE, LIMITED, STANDARD, FULL
+    data_access_level: Optional[str] = None
     incident_count: int = 0
     document_risk_scores: Optional[List[float]] = None
 
@@ -88,4 +85,4 @@ class KeywordExtractionResponse(BaseModel):
     risky_keywords: List[str]
     compliance_keywords: List[str]
     entity_mentions: List[str]
-    risk_density: float  # ratio of risky to total meaningful words
+    risk_density: float

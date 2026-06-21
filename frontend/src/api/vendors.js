@@ -12,7 +12,6 @@ export const vendorApi = {
   getByRiskCategory: (category, params) =>
     api.get('/api/v1/vendors/by-risk-category', { params: { category, ...params } }),
 
-  // Incidents
   getIncidents: (vendorId, params) =>
     api.get(`/api/v1/vendors/${vendorId}/incidents`, { params }),
   reportIncident: (vendorId, data) =>

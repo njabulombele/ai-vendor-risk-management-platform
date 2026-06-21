@@ -46,9 +46,6 @@ public class S3StorageService {
                 .build();
     }
 
-    /**
-     * Uploads a file to S3 and returns the S3 key.
-     */
     public String uploadFile(MultipartFile file, String vendorId, String documentType) throws IOException {
         String key = buildS3Key(vendorId, documentType, file.getOriginalFilename());
 
@@ -57,7 +54,7 @@ public class S3StorageService {
                 .key(key)
                 .contentType(file.getContentType())
                 .contentLength(file.getSize())
-                .serverSideEncryption(ServerSideEncryption.AES256) // Encryption at rest
+                .serverSideEncryption(ServerSideEncryption.AES256)
                 .build();
 
         s3Client.putObject(request, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
@@ -65,9 +62,6 @@ public class S3StorageService {
         return key;
     }
 
-    /**
-     * Generates a pre-signed URL for secure temporary download access.
-     */
     public String generatePresignedUrl(String s3Key, Duration expiry) {
         GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
                 .signatureDuration(expiry)
@@ -80,9 +74,6 @@ public class S3StorageService {
         return presigner.presignGetObject(presignRequest).url().toString();
     }
 
-    /**
-     * Deletes a file from S3.
-     */
     public void deleteFile(String s3Key) {
         s3Client.deleteObject(DeleteObjectRequest.builder()
                 .bucket(bucketName)

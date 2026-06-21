@@ -59,7 +59,6 @@ public class ComplianceDocument {
     @Column
     private String uploadedById;
 
-    // AI analysis results
     @Column
     private Double aiRiskScore;
 

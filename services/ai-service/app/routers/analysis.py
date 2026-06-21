@@ -1,6 +1,3 @@
-"""
-Analysis Router - AI risk analysis endpoints.
-"""
 from fastapi import APIRouter, HTTPException, BackgroundTasks
 from app.models.schemas import (
     DocumentAnalysisRequest, DocumentAnalysisResponse,
@@ -20,10 +17,6 @@ router = APIRouter()
 async def analyze_document(
         request: DocumentAnalysisRequest,
         background_tasks: BackgroundTasks):
-    """
-    Analyze a compliance document using NLP and return a risk score.
-    Automatically notifies the document service with results.
-    """
     logger.info("Analyzing document",
                 document_id=request.document_id,
                 vendor_id=request.vendor_id,
@@ -33,7 +26,6 @@ async def analyze_document(
         raise HTTPException(status_code=400,
                             detail="Document text is too short for meaningful analysis")
 
-    # Run risk analysis
     score, flagged, risk_factors, summary = risk_engine.analyze_document(
         request.document_text, request.document_type
     )
@@ -41,7 +33,6 @@ async def analyze_document(
     risk_level = RiskLevel(risk_engine.get_risk_level(score))
     confidence = min(0.95, 0.5 + (len(request.document_text) / 10000) * 0.4)
 
-    # Generate recommendations based on flags
     recommendations = []
     if score >= 75:
         recommendations.append("Escalate to legal team for contract review")
@@ -64,7 +55,6 @@ async def analyze_document(
         confidence=round(confidence, 3)
     )
 
-    # Async: notify document service and vendor service with results
     background_tasks.add_task(
         notify_document_service,
         request.document_id,
@@ -85,10 +75,6 @@ async def analyze_document(
 async def assess_vendor_risk(
         request: VendorRiskAssessmentRequest,
         background_tasks: BackgroundTasks):
-    """
-    Calculate overall vendor risk score based on multiple factors.
-    Notifies vendor service with the computed score.
-    """
     logger.info("Assessing vendor risk",
                 vendor_id=request.vendor_id,
                 vendor_name=request.vendor_name)
@@ -121,7 +107,6 @@ async def assess_vendor_risk(
         assessment_summary=summary
     )
 
-    # Notify vendor service to update the score
     background_tasks.add_task(notify_vendor_service, request.vendor_id, score)
 
     return response
@@ -129,7 +114,6 @@ async def assess_vendor_risk(
 
 @router.post("/keywords", response_model=KeywordExtractionResponse)
 async def extract_keywords(request: KeywordExtractionRequest):
-    """Extract risk and compliance keywords from text."""
     if not request.text or len(request.text.strip()) < 10:
         raise HTTPException(status_code=400, detail="Text is too short")
 
@@ -145,7 +129,6 @@ async def extract_keywords(request: KeywordExtractionRequest):
 
 @router.get("/risk-keywords")
 async def get_risk_keyword_catalog():
-    """Returns the catalog of risk keywords used by the engine."""
     from app.services.risk_scorer import RISK_KEYWORDS
     return {
         "categories": {

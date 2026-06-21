@@ -1,11 +1,5 @@
-"""
-VRM AI Analysis Service
-FastAPI service for vendor risk scoring, NLP analysis, and keyword extraction.
-"""
-from fastapi import FastAPI, HTTPException, BackgroundTasks, Depends, Header
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
-from typing import Optional
 import structlog
 import uvicorn
 
@@ -23,7 +17,6 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# Middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -33,7 +26,6 @@ app.add_middleware(
 )
 app.add_middleware(StructuredLoggingMiddleware)
 
-# Routers
 app.include_router(health.router, prefix="/health", tags=["Health"])
 app.include_router(analysis.router, prefix="/api/v1/analysis", tags=["Analysis"])
 

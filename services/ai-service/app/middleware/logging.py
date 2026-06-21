@@ -1,6 +1,3 @@
-"""
-Structured logging middleware for request/response logging.
-"""
 import time
 import uuid
 import structlog

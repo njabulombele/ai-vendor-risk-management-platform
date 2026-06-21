@@ -13,14 +13,12 @@ export default function AuditPage() {
     const load = async () => {
       setLoading(true);
       try {
-        // Fetch audit logs from user service through the gateway
         const res = await api.get('/api/v1/audit-logs', {
           params: { page, size: pageSize, sort: 'createdAt,desc' },
         });
         setLogs(res.data?.content || []);
         setTotal(res.data?.totalElements || 0);
       } catch (e) {
-        // Gracefully handle if audit endpoint doesn't exist yet
         console.error('Audit log fetch failed', e);
         setLogs([]);
       } finally {

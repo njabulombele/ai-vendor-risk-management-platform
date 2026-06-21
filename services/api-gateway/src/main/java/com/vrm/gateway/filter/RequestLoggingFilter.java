@@ -10,11 +10,6 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import java.util.UUID;
-
-/**
- * Global filter that adds a trace ID to every request and logs
- * request/response details for observability.
- */
 @Component
 @Slf4j
 public class RequestLoggingFilter implements GlobalFilter, Ordered {
@@ -44,6 +39,6 @@ public class RequestLoggingFilter implements GlobalFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return -1; // run before all other filters
+        return -1;
     }
 }

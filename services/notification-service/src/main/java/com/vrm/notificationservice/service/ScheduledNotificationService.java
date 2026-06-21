@@ -27,9 +27,6 @@ public class ScheduledNotificationService {
     @Value("${notification.expiry-check.days-ahead:30}")
     private int daysAhead;
 
-    /**
-     * Every day at 8am: check for expiring documents and send alerts.
-     */
     @Scheduled(cron = "0 0 8 * * *")
     public void checkExpiringDocuments() {
         log.info("Running scheduled document expiry check...");
@@ -49,9 +46,6 @@ public class ScheduledNotificationService {
         }
     }
 
-    /**
-     * Every day at 9am: check for high-risk vendors and notify owners.
-     */
     @Scheduled(cron = "0 0 9 * * *")
     public void checkHighRiskVendors() {
         log.info("Running scheduled high-risk vendor check...");

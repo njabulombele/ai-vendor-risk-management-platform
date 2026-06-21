@@ -32,7 +32,6 @@ public class DocumentService {
     public DocumentResponse uploadDocument(MultipartFile file,
                                            DocumentUploadRequest request,
                                            String uploadedById) throws IOException {
-        // Upload to S3
         String s3Key = s3StorageService.uploadFile(
                 file, request.getVendorId(), request.getDocumentType().name());
 
@@ -101,9 +100,6 @@ public class DocumentService {
                 .stream().map(this::mapToResponse).collect(Collectors.toList());
     }
 
-    /**
-     * Scheduled job: marks expired documents daily at midnight.
-     */
     @Scheduled(cron = "0 0 0 * * *")
     @Transactional
     public void markExpiredDocuments() {

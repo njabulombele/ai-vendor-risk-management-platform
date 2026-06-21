@@ -53,7 +53,6 @@ export default function IncidentsPage() {
     CLOSED:      'bg-gray-100 text-gray-600',
   }[s] || 'bg-gray-100 text-gray-600');
 
-  // Summary counts from current page (approximation)
   const openCount     = incidents.filter(i => i.status === 'OPEN').length;
   const criticalCount = incidents.filter(i => i.severity === 'CRITICAL').length;
 
