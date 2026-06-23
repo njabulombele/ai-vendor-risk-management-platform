@@ -35,6 +35,11 @@ public interface VendorRepository extends JpaRepository<Vendor, String> {
 
     List<Vendor> findByRiskCategoryAndStatus(Vendor.RiskCategory riskCategory, Vendor.VendorStatus status);
 
+    @Query("SELECT v FROM Vendor v WHERE v.contractEndDate BETWEEN :now AND :deadline ORDER BY v.contractEndDate ASC")
+    List<Vendor> findVendorsWithExpiringContracts(
+            @Param("now") java.time.LocalDateTime now,
+            @Param("deadline") java.time.LocalDateTime deadline);
+
     @Query("SELECT v FROM Vendor v WHERE v.riskScore >= :minScore ORDER BY v.riskScore DESC")
     List<Vendor> findHighRiskVendors(@Param("minScore") double minScore);
 }

@@ -1,7 +1,9 @@
 package com.vrm.vendorservice.controller;
 
 import com.vrm.vendorservice.domain.entity.Vendor;
+import com.vrm.vendorservice.dto.ContractExpiryResponse;
 import com.vrm.vendorservice.dto.RiskSummaryResponse;
+import com.vrm.vendorservice.dto.RiskTrendResponse;
 import com.vrm.vendorservice.dto.VendorRequest;
 import com.vrm.vendorservice.dto.VendorResponse;
 import com.vrm.vendorservice.service.VendorService;
@@ -99,5 +101,18 @@ public class VendorController {
     @Operation(summary = "Get risk summary dashboard data")
     public ResponseEntity<RiskSummaryResponse> getRiskSummary() {
         return ResponseEntity.ok(vendorService.getRiskSummary());
+    }
+
+    @GetMapping("/risk-trend")
+    @Operation(summary = "Get risk trend analytics including expiring contracts and top risk vendors")
+    public ResponseEntity<RiskTrendResponse> getRiskTrend() {
+        return ResponseEntity.ok(vendorService.getRiskTrend());
+    }
+
+    @GetMapping("/expiring-contracts")
+    @Operation(summary = "Get vendors with contracts expiring within N days")
+    public ResponseEntity<List<ContractExpiryResponse>> getExpiringContracts(
+            @RequestParam(defaultValue = "90") int daysAhead) {
+        return ResponseEntity.ok(vendorService.getExpiringContracts(daysAhead));
     }
 }

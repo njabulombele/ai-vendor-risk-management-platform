@@ -4,7 +4,7 @@ import structlog
 import uvicorn
 
 from app.config import settings
-from app.routers import analysis, health
+from app.routers import analysis, health, batch
 from app.middleware.logging import StructuredLoggingMiddleware
 
 logger = structlog.get_logger()
@@ -28,6 +28,7 @@ app.add_middleware(StructuredLoggingMiddleware)
 
 app.include_router(health.router, prefix="/health", tags=["Health"])
 app.include_router(analysis.router, prefix="/api/v1/analysis", tags=["Analysis"])
+app.include_router(batch.router, prefix="/api/v1/analysis", tags=["Batch Assessment"])
 
 
 @app.on_event("startup")

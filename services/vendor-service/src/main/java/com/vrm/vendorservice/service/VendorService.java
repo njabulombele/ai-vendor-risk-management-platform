@@ -4,7 +4,9 @@ import com.vrm.vendorservice.domain.entity.Vendor;
 import com.vrm.vendorservice.domain.entity.Incident;
 import com.vrm.vendorservice.domain.repository.IncidentRepository;
 import com.vrm.vendorservice.domain.repository.VendorRepository;
+import com.vrm.vendorservice.dto.ContractExpiryResponse;
 import com.vrm.vendorservice.dto.RiskSummaryResponse;
+import com.vrm.vendorservice.dto.RiskTrendResponse;
 import com.vrm.vendorservice.dto.VendorRequest;
 import com.vrm.vendorservice.dto.VendorResponse;
 import com.vrm.vendorservice.exception.DuplicateRegistrationException;
@@ -19,6 +21,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -136,8 +140,7 @@ public class VendorService {
         log.info("Vendor deleted: {}", id);
     }
 
-    public RiskSummaryResponse getRiskSummary() {
-        List<Object[]> riskCounts = vendorRepository.countByRiskCategory();
+    public RiskSummaryResponse getRiskSummary() {        List<Object[]> riskCounts = vendorRepository.countByRiskCategory();
         Map<Vendor.RiskCategory, Long> riskMap = riskCounts.stream()
                 .collect(Collectors.toMap(
                         row -> (Vendor.RiskCategory) row[0],
@@ -175,8 +178,59 @@ public class VendorService {
                 .build();
     }
 
-    private VendorResponse mapToResponse(Vendor vendor) {
-        long incidentCount = incidentRepository.countByVendorId(vendor.getId());
+    public List<ContractExpiryResponse> getExpiringContracts(int daysAhead) {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime deadline = now.plusDays(daysAhead);
+        return vendorRepository.findVendorsWithExpiringContracts(now, deadline)
+                .stream()
+                .map(v -> ContractExpiryResponse.builder()
+                        .vendorId(v.getId())
+                        .vendorName(v.getName())
+                        .industry(v.getIndustry())
+                        .country(v.getCountry())
+                        .riskCategory(v.getRiskCategory())
+                        .riskScore(v.getRiskScore())
+                        .contractEndDate(v.getContractEndDate())
+                        .daysUntilExpiry(ChronoUnit.DAYS.between(now, v.getContractEndDate()))
+                        .ownerEmail(v.getOwnerEmail())
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    public RiskTrendResponse getRiskTrend() {
+        List<Vendor> allVendors = vendorRepository.findAll();
+        List<Vendor> highRisk = vendorRepository.findHighRiskVendors(60.0);
+        List<ContractExpiryResponse> expiring = getExpiringContracts(90);
+
+        Map<String, Long> riskDist = new HashMap<>();
+        riskDist.put("CRITICAL", allVendors.stream().filter(v -> v.getRiskCategory() == Vendor.RiskCategory.CRITICAL).count());
+        riskDist.put("HIGH", allVendors.stream().filter(v -> v.getRiskCategory() == Vendor.RiskCategory.HIGH).count());
+        riskDist.put("MEDIUM", allVendors.stream().filter(v -> v.getRiskCategory() == Vendor.RiskCategory.MEDIUM).count());
+        riskDist.put("LOW", allVendors.stream().filter(v -> v.getRiskCategory() == Vendor.RiskCategory.LOW).count());
+
+        long compliantVendors = allVendors.stream()
+                .filter(v -> v.getRiskScore() != null && v.getRiskScore() < 50)
+                .count();
+        double complianceScore = allVendors.isEmpty() ? 100.0
+                : Math.round((compliantVendors * 100.0 / allVendors.size()) * 10.0) / 10.0;
+
+        List<Map<String, Object>> distributionOverTime = List.of(Map.of(
+                "period", "Current",
+                "CRITICAL", riskDist.get("CRITICAL"),
+                "HIGH", riskDist.get("HIGH"),
+                "MEDIUM", riskDist.get("MEDIUM"),
+                "LOW", riskDist.get("LOW")));
+
+        return RiskTrendResponse.builder()
+                .riskDistributionOverTime(distributionOverTime)
+                .topRiskVendors(highRisk.stream().limit(10).map(this::mapToResponse).collect(Collectors.toList()))
+                .expiringContracts(expiring)
+                .incidentsByMonth(new HashMap<>())
+                .complianceScore(complianceScore)
+                .build();
+    }
+
+    private VendorResponse mapToResponse(Vendor vendor) {        long incidentCount = incidentRepository.countByVendorId(vendor.getId());
         return VendorResponse.builder()
                 .id(vendor.getId())
                 .name(vendor.getName())
